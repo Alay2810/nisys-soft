@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LoanDB AI Copilot – Admin Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">Admin Dashboard</div>
+      <button class="btn secondary" id="backBtn">Back to Dashboard</button>
+      <div class="section-title">Monitoring</div>
+      <div class="muted" style="font-size:12px; line-height:1.4;">
+        Admin-only stats.
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="accessDenied" class="panel" style="display:none;">
+        <h2 style="margin:0 0 8px;">Access Denied</h2>
+        <div class="muted">You must be an admin to view this page.</div>
+      </div>
+
+      <div id="loading" class="panel" style="display:none;">
+        <div class="spinner-row">
+          <div class="spinner" aria-label="Loading"></div>
+          <div class="muted">Loading admin dashboard...</div>
+        </div>
+      </div>
+
+      <div id="error" class="panel" style="display:none;">
+        <h2 style="margin:0 0 8px;">Error</h2>
+        <div id="errorMsg" class="muted"></div>
+        <button class="btn primary" id="retryBtn" style="margin-top:12px;">Retry</button>
+      </div>
+
+      <div id="content" style="display:none;">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Stats</h2>
+          </div>
+          <div class="stats-grid" id="statsGrid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Users</h2>
+            <div class="muted" style="font-size:12px;">Change role or activate/deactivate users</div>
+          </div>
+          <div class="table-wrap">
+            <table class="activity-table" id="usersTable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Access Requests (Pending)</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="activity-table" id="requestsTable">
+              <thead>
+                <tr>
+                  <th>Full Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Company</th>
+                  <th>Department</th>
+                  <th>Job Title</th>
+                  <th>Role</th>
+                  <th>Reason</th>
+                  <th>Requested At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="requestsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

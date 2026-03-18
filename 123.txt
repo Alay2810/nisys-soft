@@ -1,0 +1,49 @@
+Admin API Safety (Short) + Why We Use Scoped Keys (Not Separate Role APIs)
+
+How admin APIs are kept safe
+1) Backend enforces security (not the frontend)
+- Admin actions live in backend endpoints (/api/admin/*).
+- Every request is checked on the server.
+
+2) Opening the Admin page doesn’t give admin power
+- /admin is just a UI.
+- Real “admin power” is only in backend routes.
+- If you are not admin, the backend returns Forbidden.
+
+3) API keys are per-user and permission-limited
+- Each key is linked to one user (by user_id).
+- Each key has scopes (permissions), e.g. query:run, admin:read, admin:write.
+- Stolen key risk is limited: attacker can only do those scopes.
+
+4) Least-privilege by role
+- Viewer/Analyst cannot create keys with admin scopes.
+- Only Admin users can create keys with admin scopes.
+
+5) Keys are stored safely and can be revoked
+- Database stores only a hash of the secret (not plaintext).
+- If a key is leaked, we revoke it and it stops working immediately.
+
+Honest statement
+- Nothing is “impossible to steal”, but this design reduces damage: scopes + hashing + revocation + server checks.
+
+
+Why we did NOT build separate APIs per role (boss asked “different API for different roles”)
+1) Separate role APIs = duplicated endpoints
+- Same feature would be implemented 2–3 times (viewer API, analyst API, admin API).
+- Duplicate code creates inconsistency and increases security mistakes.
+
+2) One API + role+scope checks is simpler and safer
+- Same endpoint, one security implementation, easier testing.
+- Access is controlled by:
+  - Role (admin/analyst/viewer)
+  - Scope (exact permission per API key)
+
+3) We STILL achieve “different keys per role”
+- Different roles can create different scopes.
+- So keys naturally differ by role, without needing separate API routes.
+
+
+Simple example
+- Viewer key scopes: [db:read, query:run] -> cannot access /api/admin/*.
+- Admin key scopes: [admin:read] -> can read admin stats, cannot edit users.
+- Admin key scopes: [admin:write] -> can perform admin changes.

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LoanDB AI Copilot – Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">LoanDB Dashboard</div>
+        <button class="btn secondary" id="adminPanelBtn" style="display:none;">Admin Panel</button>
+        <button class="btn primary" id="addDbBtn">Add Database</button>
+        <button class="btn secondary" id="refreshBtn">Refresh Schema</button>
+      </div>
+
+      <div class="sidebar-box sidebar-box--databases">
+        <div class="section-title">Connected Databases</div>
+        <div class="sidebar-box-body">
+          <div id="dbList" class="db-list"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-box sidebar-box--recent">
+        <div class="section-title">Recent Queries</div>
+        <div class="sidebar-box-body">
+          <div id="recentQueries" class="recent-queries muted">Loading...</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn secondary" id="accountBtn">Account Settings</button>
+      </div>
+      <div class="selected-strip hidden" id="selectedStrip"></div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Database AI Analysis</h2>
+          <button class="btn primary" id="analyzeBtn" disabled>Analyze Selected Database</button>
+        </div>
+        <pre id="aiOutput" class="code-block ai-output">Select a database from the left, then click Analyze.</pre>
+      </div>
+
+      <div class="panel query-panel">
+        <div class="panel-header">
+          <h2>Ask Query</h2>
+        </div>
+        <div class="query-field">
+          <label for="nlQuestion">Question</label>
+          <input id="nlQuestion" placeholder="e.g. Show users with unpaid loans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          <div class="query-actions">
+            <button class="btn primary" id="genSqlBtn" disabled>Generate SQL</button>
+          </div>
+        </div>
+
+        <div class="query-field">
+          <label for="sqlPreview">SQL Preview</label>
+          <textarea id="sqlPreview" rows="7" placeholder="SQL will appear here..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+          <div class="query-actions">
+            <button class="btn primary" id="runSqlBtn" disabled>Run Query</button>
+            <button class="btn secondary" id="exportBtn" disabled>Export CSV</button>
+          </div>
+        </div>
+
+        <pre id="queryMessage" class="code-block ai-output">Select a database, enter a question, then click Generate SQL.</pre>
+        <div id="queryResults" class="table-wrap">Results will appear here.</div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="addDbModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add Database</h2>
+        <button class="icon-btn" id="closeDbModal">×</button>
+      </div>
+      <div class="modal-body">
+        <label>Database Type</label>
+        <select id="dbType">
+          <option value="mysql" selected>MySQL</option>
+          <option value="postgresql">PostgreSQL</option>
+        </select>
+        <label>Host</label>
+        <input id="dbHost" placeholder="localhost" value="localhost" />
+        <label>Port</label>
+        <input id="dbPort" placeholder="3306" value="3306" />
+        <label>DB Name</label>
+        <input id="dbName" placeholder="loan_db" />
+        <label>Username</label>
+        <input id="dbUser" placeholder="root" autocomplete="off" />
+        <label>Password</label>
+        <input id="dbPassword" type="password" autocomplete="new-password" />
+        <button class="btn primary" id="saveDbBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="tableModal" aria-hidden="true">
+    <div class="modal-content wide">
+      <div class="modal-header">
+        <h2 id="tableModalTitle">Table</h2>
+        <button class="icon-btn" id="closeTableModal">×</button>
+      </div>
+      <div id="tableModalBody" class="table-wrap">Loading...</div>
+    </div>
+  </div>
+
+  <div class="modal" id="accountModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Account</h2>
+        <button class="icon-btn" id="closeAccountModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="muted" style="margin-bottom:10px;">Signed in as</div>
+        <div style="font-weight:700; margin-bottom:14px;" id="accountIdentifier">-</div>
+
+        <h3 style="margin:0 0 10px; font-size:14px;">Change Password</h3>
+        <label>Old Password</label>
+        <input id="oldPassword" type="password" autocomplete="current-password" />
+        <label>New Password</label>
+        <input id="newPassword" type="password" autocomplete="new-password" />
+        <label>Confirm New Password</label>
+        <input id="confirmNewPassword" type="password" autocomplete="new-password" />
+        <div id="accountMsg" class="muted" style="margin-top:10px;"></div>
+        <button class="btn primary" id="changePasswordBtn" style="margin-top:10px;">Change Password</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/dashboard.js"></script>
+</body>
+</html>

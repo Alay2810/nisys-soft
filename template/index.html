@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>LoanDB AI Copilot – AI Powered Loan Data Platform</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="hero">
+    <h1>LoanDB AI Copilot</h1>
+    <p>AI Powered Loan Data Platform</p>
+  </div>
+
+  <div class="cta">
+    <button class="btn primary" id="openLogin">Login</button>
+    <button class="btn secondary" id="openAccess">Request Access</button>
+  </div>
+
+  <div class="status" id="status"></div>
+</div>
+
+<div class="modal" id="loginModal" aria-hidden="true">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Login</h2>
+      <button class="icon-btn" id="closeLogin" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label>Email</label>
+      <input id="username" placeholder="Email">
+      <label>Password</label>
+      <input id="password" type="password" placeholder="Password">
+      <div class="form-status" id="loginStatus" aria-live="polite"></div>
+      <button class="btn primary" id="loginSubmit">Submit</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="accessModal" aria-hidden="true">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Request Access</h2>
+      <button class="icon-btn" id="closeAccess" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label>Full Name</label>
+      <input id="fullName" placeholder="Full Name">
+      <label>Email</label>
+      <input id="email" type="email" placeholder="Email">
+      <label>Phone</label>
+      <input id="phone" placeholder="Phone">
+      <label>Company</label>
+      <input id="company" placeholder="Company">
+      <label>Department</label>
+      <input id="department" placeholder="Department">
+      <label>Job Title</label>
+      <input id="jobTitle" placeholder="Job Title">
+      <label>Requested Role</label>
+      <select id="requestedRole">
+        <option value="viewer" selected>Viewer (read-only)</option>
+        <option value="analyst">Analyst (export allowed)</option>
+        <option value="admin">Admin (full access)</option>
+      </select>
+      <label>Reason</label>
+      <textarea id="reason" rows="3" placeholder="Why do you need access?"></textarea>
+      <button class="btn primary" id="accessSubmit">Submit</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

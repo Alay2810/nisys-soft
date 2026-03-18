@@ -1,0 +1,229 @@
+Start backend (Windows PowerShell)
+
+1) Make sure MySQL is running and you know your MySQL password.
+
+2) (Recommended) Create a dedicated MySQL user for this app (run these in MySQL as root):
+
+    CREATE DATABASE IF NOT EXISTS loan_platform;
+
+    CREATE USER IF NOT EXISTS 'loandb_app'@'localhost' IDENTIFIED BY 'CHANGE_ME_STRONG_PASSWORD';
+
+    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX
+    ON loan_platform.*
+    TO 'loandb_app'@'localhost';
+
+    FLUSH PRIVILEGES;
+
+3) Set the Auth DB connection env vars (used for users/RBAC/access requests/audit/query logs):
+
+	$env:AUTH_DB_HOST = "localhost"
+	$env:AUTH_DB_PORT = "3306"
+	$env:AUTH_DB_NAME = "loan_platform"
+	$env:AUTH_DB_USER = "loandb_app"
+	$env:AUTH_DB_PASSWORD = "CHANGE_ME_STRONG_PASSWORD"
+
+	# Required for JWT signing:
+	$env:JWT_SECRET = "dev-secret-change-me"
+
+	# Optional demo: seed default admin login (ONLY for local/dev):
+	$env:SEED_DEFAULT_ADMIN = "true"
+
+4) Start the server:
+
+	cd "c:\Users\Admin\Desktop\nisys soft\backend"; node server.js
+	cd "c:\Users\Admin\Desktop\nisys soft\backend"; node server.js
+	# OR (recommended) use the helper that prompts for password:
+	cd "c:\Users\Admin\Desktop\nisys soft\backend"; .\start-dev.ps1 -SeedDefaultAdmin
+
+Notes
+- The server auto-creates the AUTH_DB_NAME database if missing (requires privileges).
+- If you see "Missing: database" when adding a target DB, it means the Add Database form's DB Name field is empty/blank.
+
+Password note (important)
+- Passwords are NEVER stored in plaintext. Only `password_hash` is stored in MySQL.
+- If a user row exists but you don't know the password, you must RESET it.
+
+Reset a user's password (by email)
+	cd "c:\Users\Admin\Desktop\nisys soft\backend"
+	node tools\resetUserPassword.js analyst@company.com Analyst@123
+	node tools\resetUserPassword.js viewer1@company.com Viewer@123
+
+Roles & permissions (RBAC)
+- Everyone must login to use the Dashboard (/dashboard).
+- All roles (admin / analyst / viewer) can:
+	- View registered target databases (/api/databases)
+	- Browse schema/tables/relations/sample rows (/api/schema, /api/tables, /api/relations, /api/tabledata)
+	- Use AI helpers (Generate SQL: /api/ai/generate-sql, Analyze schema: /api/ai/analyze)
+	- Run read-only SELECT queries (/api/run-query). Backend blocks DDL/DML like UPDATE/DELETE/INSERT/DROP.
+	- Change their own password (/auth/change-password)
+
+- viewer:
+	- Can run SELECT queries and view results.
+	- Cannot export CSV.
+	- Cannot add/remove databases.
+	- Cannot access Admin Panel or manage users/access requests.
+
+- analyst:
+	- Everything a viewer can do.
+	- Can export query results to CSV (/api/export).
+	- Cannot add/remove databases.
+	- Cannot access Admin Panel or manage users/access requests.
+
+- admin:
+	- Everything an analyst can do.
+	- Can add/remove target databases (/api/add-database, DELETE /api/database/:id).
+	- Can access Admin Panel (/admin) and admin APIs (/api/admin/*):
+		- View stats + recent activity
+		- View access requests and approve/reject them (creates user and sets temp password)
+		- List users, change roles, activate/deactivate users, delete users
+
+Scoped API Keys (permissions-based)
+- Purpose: safer programmatic access than sharing an "admin key".
+	- API keys are tied to one user account and have explicit scopes (permissions).
+	- If a key is stolen, it can only do what its scopes allow.
+	- API keys are stored hashed in MySQL (the plain key is shown only once at creation).
+	- You can revoke a key anytime.
+
+How to use an API key
+- Call APIs with header:
+	X-API-Key: nsy_<prefix>.<secret>
+- JWT still works in the browser exactly like before.
+- Scope checks are enforced ONLY when you authenticate using an API key.
+	(If you use JWT login, existing role-based access continues to work.)
+
+API key management endpoints (require JWT login)
+- List your keys (no secrets returned):
+	GET /auth/api-keys
+- Create a key (returns the token once):
+	POST /auth/api-keys
+	Body: { "name": "optional", "scopes": ["query:run"], "expiresInDays": 30 }
+- Revoke a key:
+	DELETE /auth/api-keys/:id
+
+Quick: How a user creates an API key (simple)
+1) Login normally (Dashboard login) to get a JWT.
+2) Create the API key using JWT:
+	POST /auth/api-keys  (Authorization: Bearer <jwt>)
+	Body example: {"name":"my-key","scopes":["query:run"],"expiresInDays":30}
+3) Copy/save the returned `token` value immediately (it is shown ONLY once).
+4) Use the API key for API calls:
+	X-API-Key: <token>
+	Example: POST /api/run-query
+
+Available scopes
+- db:read          -> GET /api/databases
+- schema:read      -> GET /api/tables, /api/schema, /api/relations, /api/tabledata
+- query:read       -> GET /api/recent-queries
+- query:run        -> POST /api/run-query
+- query:export     -> POST /api/export
+- ai:analyze       -> POST /api/ai/generate-sql and /api/ai/analyze
+- db:manage        -> POST /api/add-database, DELETE /api/database/:id (admin only)
+- admin:read       -> GET /api/admin/* (admin only)
+- admin:write      -> PATCH/DELETE/POST admin actions (admin only)
+
+Role limits when creating keys
+- viewer can only create keys with: db:read, schema:read, query:read, query:run, ai:analyze
+- analyst can also include: query:export
+- admin can also include: db:manage, admin:read, admin:write
+
+How to check API key is working (test steps)
+Goal: confirm (1) key works, (2) scopes are enforced, (3) revoked/invalid key is blocked.
+
+Step A) Login and get a JWT (needed ONLY to create/list/revoke keys)
+- In browser: login normally and you are done.
+- Or in PowerShell (replace email/password):
+	$base = "http://localhost:4000"
+	$login = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType "application/json" -Body '{"email":"nisys software 12ten","password":"logintodash12ten"}'
+	$jwt = $login.token
+
+Step B) Create a scoped API key (JWT required)
+- Example: create a key that can ONLY run queries (no export, no admin):
+	$create = Invoke-RestMethod -Method Post -Uri "$base/auth/api-keys" -Headers @{ Authorization = "Bearer $jwt" } -ContentType "application/json" -Body '{"name":"test-run-only","scopes":["query:run"],"expiresInDays":30}'
+	$apiKey = $create.token
+
+IMPORTANT: The token is shown ONLY once. Save it safely.
+
+Step C) Test the API key works (use ONLY X-API-Key, no Bearer token)
+- This should SUCCEED (200) because scope includes query:run:
+	Invoke-RestMethod -Method Post -Uri "$base/api/run-query" -Headers @{ "X-API-Key" = $apiKey } -ContentType "application/json" -Body '{"database":"YOUR_DB_NAME","sql":"SELECT 1 AS test"}'
+
+Step D) Test scope blocking (expected 403)
+- Recent queries needs query:read (you did NOT grant it) so this should FAIL with 403:
+	Invoke-RestMethod -Method Get -Uri "$base/api/recent-queries" -Headers @{ "X-API-Key" = $apiKey }
+
+- Export needs query:export (analyst/admin only) so this should FAIL with 403:
+	Invoke-RestMethod -Method Post -Uri "$base/api/export" -Headers @{ "X-API-Key" = $apiKey } -ContentType "application/json" -Body '{"database":"YOUR_DB_NAME","sql":"SELECT 1"}'
+
+Step E) Test invalid key blocking (expected 401)
+- This should FAIL with 401 "Invalid API key":
+	Invoke-RestMethod -Method Get -Uri "$base/api/databases" -Headers @{ "X-API-Key" = "nsy_badprefix.badsecret" }
+
+Step F) Revoke the key and confirm it stops working
+- First list keys (JWT required):
+	Invoke-RestMethod -Method Get -Uri "$base/auth/api-keys" -Headers @{ Authorization = "Bearer $jwt" }
+
+- Revoke by id (JWT required):
+	Invoke-RestMethod -Method Delete -Uri "$base/auth/api-keys/KEY_ID_HERE" -Headers @{ Authorization = "Bearer $jwt" }
+
+- Now the API key should FAIL with 401:
+	Invoke-RestMethod -Method Get -Uri "$base/api/databases" -Headers @{ "X-API-Key" = $apiKey }
+
+What results mean
+- 200 OK = API key authenticated and had required scope.
+- 403 Missing scope = API key authenticated but does NOT have permission for that endpoint.
+- 401 Invalid API key = wrong/revoked/expired key.
+
+Manual WhatsApp sending (NO WhatsApp API)
+- When admin approves an access request, the Admin Dashboard opens WhatsApp with a pre-filled message to the user's phone number.
+- Admin must be logged into WhatsApp on that device (e.g. number `9313771017`) and then click the **Send** button.
+
+Note
+- The Admin Dashboard expects the user's phone number to include country code (recommended format: `+919313771017`).
+
+
+Your special admin login is now: email = nisys software 12ten, password = logintodash12ten
+
+
+Different ways to give different API keys to different roles (and protect APIs)
+
+Option 1) Per-user API keys + scopes (RECOMMENDED; this project already supports this)
+- Each API key belongs to a specific user.
+- Each key has explicit scopes (permissions) like query:run, query:export, admin:write.
+- Protection method:
+	- When X-API-Key is used, middleware authenticates the key -> loads the user -> enforces scopes per endpoint.
+	- Role is still relevant because you can LIMIT which scopes a role is allowed to request (viewer < analyst < admin).
+- Pros: best audit trail, easy revoke/rotate one key, least blast radius.
+- Cons: slightly more setup (create a user first, then create keys).
+
+Option 2) One shared key per role (SIMPLE but NOT recommended for production)
+- Example: set 3 environment variables: VIEWER_API_KEY, ANALYST_API_KEY, ADMIN_API_KEY.
+- Protection method:
+	- Middleware compares X-API-Key to those env vars and assigns a role.
+	- Endpoints check role (viewer/analyst/admin).
+- Pros: very easy to set up.
+- Cons: no per-user audit, if leaked you must rotate for everyone using that role, hard to revoke one person.
+
+Option 3) Service/integration accounts (best for automation)
+- Create dedicated “bot” users in DB (e.g., reporting-bot) and assign them a role (viewer/analyst/admin).
+- Issue API keys ONLY for those service accounts (no human login needed day-to-day).
+- Protection method:
+	- Same as option 1: key -> user -> role + scopes enforced.
+- Pros: clean separation between humans and automations; easy to rotate.
+- Cons: requires some user management discipline.
+
+Option 4) API key used ONLY to mint a short-lived token (key-exchange)
+- Flow: X-API-Key -> /auth/exchange -> returns short-lived JWT (5-15 min) with scopes/role.
+- Protection method:
+	- All normal APIs require the short-lived JWT; the long-lived key is used rarely.
+- Pros: reduces exposure of long-lived keys; easier to revoke by expiring tokens quickly.
+- Cons: more moving parts (extra endpoint + token lifetimes).
+
+Option 5) Strengthening ANY option (defense-in-depth)
+- Add expiration and rotation policy: short expiry for high-privilege keys (admin), longer for read-only.
+- Add rate limiting per key and/or per IP.
+- Optionally restrict keys by IP allowlist (useful for server-to-server keys).
+- Always store only a HASH of the key in DB (never plaintext).
+
+Summary (what to use here)
+- If you want “different keys per role” with real protection: use per-user keys + scopes (Option 1).
+- If you want “one key for each role” quickly: Option 2 works, but it is weaker and hard to audit.
